@@ -1,0 +1,18 @@
+services:
+  api:
+    build: ./backend
+    ports: ["8000:8000"]
+    environment:
+      PATHPILOT_DB: /data/pathpilot.db
+      PATHPILOT_CORS_ORIGINS: http://localhost:8080
+    volumes:
+      - pathpilot-data:/data
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000/api
+    ports: ["8080:80"]
+    depends_on: [api]
+volumes:
+  pathpilot-data:

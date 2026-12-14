@@ -1,0 +1,39 @@
+# Python environments, bytecode, and local databases
+**/.venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Node dependencies, builds, and local caches
+**/node_modules/
+frontend/dist/
+**/test-results/
+**/playwright-report/
+**/.npm-cache/
+**/.playwright-browsers/
+
+# Local environment files and credentials (keep examples)
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*
+
+# Temporary files and operating system metadata
+work/
+/outputs/PathPilot-Readable-Resume.pdf
+*.log
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
