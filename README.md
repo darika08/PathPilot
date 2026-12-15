@@ -1,5 +1,9 @@
 # PathPilot
+# PathPilot
 
+🚀 **Live Demo:** https://pathpilot-web-692l.onrender.com/
+
+A full-stack career intelligence platform.
 PathPilot is an AI-assisted student career intelligence platform for exploring career directions and planning the skills to build next. It combines profile-based recommendations, resume skill extraction, personalized learning milestones, and interview practice in a responsive education-focused interface.
 
 The frontend keeps the supplied warm orange and gold visual direction, with rounded white panels, spacious type, and a friendly student illustration.
