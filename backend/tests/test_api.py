@@ -9,8 +9,10 @@ _tmp = tempfile.TemporaryDirectory(prefix="pathpilot-tests-")
 os.environ["PATHPILOT_DB"] = str(Path(_tmp.name) / "test.db")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from unittest.mock import patch
 import pymupdf
 from fastapi.testclient import TestClient
+import main
 from main import app
 
 class ApiIntegrationTests(unittest.TestCase):
@@ -108,6 +110,51 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertIn("feedback", result.json())
         invalid = self.client.post("/api/interview", headers=self.headers, json={"career_id":"data-analyst","question":"unlisted prompt","answer":"This is a sufficiently long response."})
         self.assertEqual(invalid.status_code, 422)
+
+
+class PostgresCompatibilityTests(unittest.TestCase):
+    def test_database_url_normalization(self):
+        with patch.dict(os.environ, {"DATABASE_URL": "postgres://user:pass@ep-demo.neon.tech/neondb"}):
+            self.assertEqual(main._database_url(), "postgresql://user:pass@ep-demo.neon.tech/neondb")
+
+    def test_postgres_placeholder_conversion_and_ddl(self):
+        executed = []
+
+        class FakeCursor:
+            def fetchone(self):
+                return {"id": 42}
+
+        class FakeRawConn:
+            def execute(self, sql, params=()):
+                executed.append((sql, params))
+                return FakeCursor()
+
+            def commit(self):
+                pass
+
+            def rollback(self):
+                pass
+
+            def close(self):
+                pass
+
+        with patch.dict(os.environ, {"DATABASE_URL": "postgresql://user:pass@ep-demo.neon.tech/neondb"}):
+            with patch.object(main.psycopg, "connect", return_value=FakeRawConn()) as mock_connect:
+                main.init()
+                mock_connect.assert_called_once()
+                _, kwargs = mock_connect.call_args
+                self.assertEqual(kwargs.get("sslmode"), "require")
+
+        ddl_sql = [sql for sql, _ in executed if sql.startswith("CREATE TABLE")]
+        self.assertEqual(len(ddl_sql), 10)
+        self.assertTrue(any("SERIAL PRIMARY KEY" in sql for sql in ddl_sql))
+        self.assertTrue(any("TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP" in sql for sql in ddl_sql))
+        self.assertTrue(all("?" not in sql for sql, _ in executed))
+        self.assertTrue(any("%s" in sql and "ON CONFLICT" in sql for sql, _ in executed))
+
+        # Verify IntegrityError tuple covers psycopg when installed.
+        self.assertIn(main.psycopg.IntegrityError, main.INTEGRITY_ERRORS)
+
 
 if __name__ == "__main__":
     unittest.main()
